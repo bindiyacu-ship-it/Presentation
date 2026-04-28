@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Predicting Customer Satisfaction — Bindiya CU</title>
+
+  <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.min.css"/>
+  <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/theme/white.min.css"/>
+
+  <style>
+    /* ── Global ── */
+    :root {
+      --accent:  #1a56db;
+      --accent2: #e53e3e;
+      --muted:   #4a5568;
+      --light:   #f7f9fc;
+    }
+
+    .reveal {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 36px;
+      color: #1a202c;
+    }
+
+    /* ── Section heading bar ── */
+    .reveal h2 {
+      color: #ffffff;
+      background: var(--accent);
+      padding: 8px 22px;
+      border-radius: 6px;
+      font-size: 0.78em;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 0.55em;
+    }
+
+    /* ── Bullet lists ── */
+    .reveal ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .reveal ul li {
+      position: relative;
+      padding-left: 1.1em;
+      margin-bottom: 0.42em;
+      font-size: 0.52em;
+      color: #2d3748;
+      line-height: 1.4;
+    }
+    .reveal ul li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+    }
+    .reveal ul ul li { font-size: 0.9em; color: var(--muted); }
+    .reveal ul ul li::before { content: "–"; color: var(--muted); }
+
+    /* ── Cards ── */
+    .card-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      margin: 0.5em 0 0.8em;
+    }
+    .card {
+      background: var(--light);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 16px;
+      text-align: center;
+      flex: 1;
+    }
+    .card .card-value {
+      font-size: 0.75em;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .card .card-label {
+      font-size: 0.34em;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.3;
+    }
+
+    /* ── Two-column layout ── */
+    .two-col {
+      display: flex;
+      gap: 22px;
+      align-items: flex-start;
+    }
+    .two-col .col { flex: 1; }
+
+    /* ── Figure images ── */
+    .fig-wrap {
+      background: var(--light);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .fig-wrap img {
+      width: 100%;
+      border-radius: 5px;
+      display: block;
+    }
+    .fig-caption {
+      font-size: 0.3em;
+      color: var(--muted);
+      margin-top: 5px;
+      font-style: italic;
+    }
+
+    /* ── Finding cards ── */
+    .finding {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--light);
+      border-left: 4px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+      padding: 9px 12px;
+      margin-bottom: 0.5em;
+    }
+    .finding .finding-num {
+      font-size: 0.58em;
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 1.4em;
+    }
+    .finding .finding-text {
+      font-size: 0.45em;
+      color: #2d3748;
+      line-height: 1.45;
+    }
+    .finding .finding-text strong { color: #1a202c; }
+
+    /* ── Pill badges ── */
+    .pill {
+      display: inline-block;
+      background: #fff3f3;
+      border: 1px solid var(--accent2);
+      color: var(--accent2);
+      border-radius: 20px;
+      padding: 1px 10px;
+      font-size: 0.82em;
+      font-weight: 700;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+
+    /* ── Recommendation cards ── */
+    .rec-card {
+      background: var(--light);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 9px 13px;
+      margin-bottom: 0.48em;
+    }
+    .rec-card .rec-title {
+      font-size: 0.44em;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .rec-card .rec-body {
+      font-size: 0.38em;
+      color: #2d3748;
+      line-height: 1.4;
+    }
+
+    /* ── Model table ── */
+    .model-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.4em;
+      margin-top: 0.35em;
+    }
+    .model-table th {
+      background: var(--accent);
+      color: #fff;
+      padding: 6px 9px;
+      text-align: left;
+    }
+    .model-table td {
+      padding: 5px 9px;
+      border-bottom: 1px solid #e2e8f0;
+      color: #2d3748;
+    }
+    .model-table tr:nth-child(even) td { background: var(--light); }
+    .model-table .best td {
+      font-weight: 700;
+      color: var(--accent);
+      background: #ebf4ff;
+    }
+
+    /* ── Timeline ── */
+    .timeline { display: flex; flex-direction: column; gap: 7px; margin-top: 0.3em; }
+    .tl-item  { display: flex; align-items: center; gap: 10px;
+                font-size: 0.43em; color: #2d3748; }
+    .tl-dot   { width: 26px; height: 26px; border-radius: 50%;
+                background: var(--accent); color: #fff; font-weight: 700;
+                font-size: 0.85em; display: flex; align-items: center;
+                justify-content: center; flex-shrink: 0; }
+
+    /* ── Tick list ── */
+    .tick-list li::before { content: "✔"; color: #38a169; }
+
+    /* ── Title slide ── */
+    .title-slide h1 {
+      font-size: 1em;
+      color: #1a202c;
+      line-height: 1.25;
+      margin-bottom: 0.15em;
+    }
+    .title-slide .subtitle {
+      font-size: 0.5em;
+      color: var(--muted);
+    }
+    .title-slide .author-block {
+      margin-top: 1.1em;
+      font-size: 0.5em;
+      color: #1a202c;
+      border-top: 2px solid var(--accent);
+      padding-top: 0.5em;
+      display: inline-block;
+    }
+    .title-slide .tag {
+      display: inline-block;
+      background: var(--light);
+      border: 1px solid #cbd5e0;
+      border-radius: 4px;
+      padding: 2px 9px;
+      font-size: 0.78em;
+      color: var(--muted);
+      margin-top: 0.3em;
+    }
+
+    /* ── Footer gradient bar ── */
+    .footer-bar {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--accent) 0%, #63b3ed 100%);
+    }
+
+    /* ── Alert box ── */
+    .alert-box {
+      background: #fff3f3;
+      border: 1px solid var(--accent2);
+      border-radius: 8px;
+      padding: 9px 13px;
+    }
+    .alert-box .alert-title {
+      font-size: 0.38em;
+      font-weight: 700;
+      color: var(--accent2);
+      margin-bottom: 3px;
+    }
+    .alert-box .alert-body {
+      font-size: 0.34em;
+      color: #2d3748;
+      line-height: 1.4;
+    }
+
+    /* ── Closing quote box ── */
+    .quote-box {
+      background: var(--accent);
+      color: #fff;
+      border-radius: 8px;
+      padding: 11px 15px;
+      margin-top: 12px;
+      font-size: 0.38em;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+<div class="reveal">
+<div class="slides">
+
+
+<!-- ════════════════════════════════════════
+     SLIDE 1 — TITLE
+════════════════════════════════════════ -->
+<section>
+  <div class="title-slide" style="text-align:center; padding:18px 28px;">
+
+    <div style="height:6px;
+                background:linear-gradient(90deg,#1a56db,#63b3ed);
+                border-radius:4px; margin-bottom:24px;"></div>
+
+    <h1>
+      Predicting Customer Satisfaction<br>
+      <span style="font-size:0.78em; color:var(--accent);">
+        Women's E-Commerce Clothing Retail
+      </span>
+    </h1>
+
+    <p class="subtitle">Using Machine Learning &amp; Natural Language Processing</p>
+
+    <div class="author-block">
+      <strong>Bindiya CU</strong><br>
+      <span style="color:var(--muted);">
+        ASAP Kerala — Business Analytics Programme
+      </span><br>
+      <span class="tag">
+        BA Course Final Assessment &nbsp;|&nbsp; 2025–2026
+      </span>
+    </div>
+
+    <div class="card-row" style="margin-top:1.3em;">
+      <div class="card">
+        <div class="card-value">22,640</div>
+        <div class="card-label">Customer Reviews<br>Analysed</div>
+      </div>
+      <div class="card">
+        <div class="card-value">5</div>
+        <div class="card-label">ML Models<br>Compared</div>
+      </div>
+      <div class="card">
+        <div class="card-value">83.5%</div>
+        <div class="card-label">Best Macro<br>F1 Score</div>
+      </div>
+      <div class="card">
+        <div class="card-value">Kaggle</div>
+        <div class="card-label">Public Dataset<br>Source</div>
+      </div>
+    </div>
+
+    <div class="footer-bar"></div>
+  </div>
+</section>
+
+
+<!-- ════════════════════════════════════════
+     SLIDE 2 — CONTEXT / PROBLEM
+════════════════════════════════════════ -->
+<section>
+  <h2>Context &amp; Problem</h2>
+
+  <div class="two-col">
+
+    <!-- Left: bullets -->
+    <div class="col">
+
+      <p style="font-size:0.44em; font-weight:700;
+                color:var(--accent); margin:0 0 0.35em;">
+        Why Does This Matter?
+      </p>
+      <ul>
+        <li>Online reviews <strong>directly influence</strong>
+            purchase decisions &amp; brand loyalty</li>
+        <li>Undetected dissatisfaction leads to
+            <strong>higher churn</strong>, returns &amp; lost revenue</li>
+        <li>Women's clothing has <strong>high return rates</strong>
+            driven by fit &amp; fabric issues</li>
+        <li>Manually reading 1,000s of reviews is
+            <strong>not scalable</strong> for any retailer</li>
+      </ul>
+
+      <p style="font-size:0.44em; font-weight:700;
+                color:var(--accent); margin:0.8em 0 0.35em;">
+        The Business Problem
+      </p>
+      <ul>
+        <li>Predict whether a customer will
+            <strong>recommend</strong> a product from their review text</li>
+        <li>Find the <strong>specific words</strong> that drive
+            satisfaction or dissatisfaction</li>
+        <li>Generate <strong>department-level intelligence</strong>
+            for stock, pricing &amp; product decisions</li>
+      </ul>
+
+      <div class="alert-box" style="margin-top:0.6em;">
+        <div class="alert-title">⚠ Key Challenge — Class Imbalance</div>
+        <div class="alert-body">
+          <strong>82%</strong> of reviews are positive.
+          A naive model would ignore all unhappy customers.
+          We need balanced, actionable prediction.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right: figure 4.1 -->
+    <div class="col">
+      <div class="fig-wrap">
+        <img src="fig4_1.png" alt="Distribution of Target Variable" />
+        <div class="fig-caption">
+          Fig 4.1 — Recommended vs Not Recommended
+          (18,539 vs 4,101 records)
+        </div>
+      </div>
+
+      <div style="background:#ebf4ff; border:1px solid var(--accent);
+                  border-radius:8px; padding:9px 13px; margin-top:6px;">
+        <p style="font-size:0.36em; font-weight:700;
+                  color:var(--accent); margin:0 0 3px;">
+          Dataset at a Glance
+        </p>
+        <ul style="margin:0;">
+          <li style="font-size:0.33em;">
+            23,486 raw → <strong>22,640 clean</strong> records</li>
+          <li style="font-size:0.33em;">
+            Source: Kaggle Women's E-Commerce Clothing Reviews</li>
+          <li style="font-size:0.33em;">
+            Binary target: Recommended IND (1 = Yes, 0 = No)</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="footer-bar"></div>
+</section>
+
+
+<!-- ════════════════════════════════════════
+     SLIDE 3 — METHODOLOGY
+════════════════════════════════════════ -->
+<section>
+  <h2>Methodology</h2>
+
+  <!-- Pipeline row -->
+  <div style="display:flex; gap:7px; margin-bottom:0.6em; align-items:stretch;">
+
+    <div class="card" style="border-top:3px solid var(--accent);">
+      <div style="font-size:1.1em;">🗂️</div>
+      <div class="card-value" style="font-size:0.52em;">1. Data</div>
+      <div class="card-label">
+        Remove nulls in review<br>text &amp; target variable<br>
+        → 22,640 clean records
+      </div>
+    </div>
+
+    <div style="font-size:1em; align-self:center; color:var(--muted);">→</div>
+
+    <div class="card" style="border-top:3px solid var(--accent);">
+      <div style="font-size:1.1em;">🔤</div>
+      <div class="card-value" style="font-size:0.52em;">2. NLP</div>
+      <div class="card-label">
+        Lowercase · Remove punct<br>
+        Stop-word removal<br>
+        (kept "not") · TF-IDF
+      </div>
+    </div>
+
+    <div style="font-size:1em; align-self:center; color:var(--muted);">→</div>
+
+    <div class="card" style="border-top:3px solid var(--accent);">
+      <div style="font-size:1.1em;">⚖️</div>
+      <div class="card-value" style="font-size:0.52em;">3. Balance</div>
+      <div class="card-label">
+        class_weight = balanced<br>
+        Stratified 80/20 split<br>
+        15,000 TF-IDF features
+      </div>
+    </div>
+
+    <div style="font-size:1em; align-self:center; color:var(--muted);">→</div>
+
+    <div class="card" style="border-top:3px solid var(--accent);">
+      <div style="font-size:1.1em;">🤖</div>
+      <div class="card-value" style="font-size:0.52em;">4. Train</div>
+      <div class="card-label">
+        5 classifiers:<br>
+        LR · SVM · NB<br>
+        RF · Decision Tree
+      </div>
+    </div>
+
+    <div style="font-size:1em; align-self:center; color:var(--muted);">→</div>
+
+    <div class="card" style="border-top:3px solid var(--accent);">
+      <div style="font-size:1.1em;">📐</div>
+      <div class="card-value" style="font-size:0.52em;">5. Evaluate</div>
+      <div class="card-label">
+        Macro F1 (primary)<br>
+        Accuracy · Recall<br>
+        Confusion Matrix
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Model table -->
+  <table class="model-table">
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>Test Accuracy</th>
+        <th>Macro F1</th>
+        <th>Recall — Dissatisfied</th>
+        <th>Overfit Gap</th>
+        <th>Verdict</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="best">
+        <td>⭐ Logistic Regression</td>
+        <td>89.0%</td>
+        <td>0.8347</td>
+        <td>85.98%</td>
+        <td>0.0399</td>
+        <td>Selected ✔</td>
+      </tr>
+      <tr>
+        <td>Linear SVM</td>
+        <td>89.7%</td>
+        <td>0.8341</td>
+        <td>77.32%</td>
+        <td>0.0845</td>
+        <td>Mild overfit</td>
+      </tr>
+      <tr>
+        <td>Naive Bayes</td>
+        <td>87.3%</td>
+        <td>0.8168</td>
+        <td>88.54%</td>
+        <td>0.0346</td>
+        <td>Good recall</td>
+      </tr>
+      <tr>
+        <td>Random Forest</td>
+        <td>86.9%</td>
+        <td>0.8004</td>
+        <td>78.05%</td>
+        <td>0.0534</td>
+        <td>Moderate</td>
+      </tr>
+      <tr>
+        <td>Decision Tree</td>
+        <td>73.1%</td>
+        <td>0.6534</td>
+        <td>71.46%</td>
+        <td>0.0343</td>
+        <td>Underfitting</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p style="font-size:0.32em; color:var(--muted); margin-top:5px;">
+    ▸ Logistic Regression selected: highest Macro F1 + lowest overfit gap +
+      strong dissatisfied-customer recall + fully interpretable coefficients
+  </p>
+
+  <div class="footer-bar"></div>
+</section>
+
+
+<!-- ════════════════════════════════════════
+     SLIDE 4 — KEY FINDINGS
+════════════════════════════════════════ -->
+<section>
+  <h2>Key Findings — The "So What?"</h2>
+
+  <div class="two-col">
+
+    <!-- Left: three findings -->
+    <div class="col">
+
+      <div class="finding">
+        <div class="finding-num">01</div>
+        <div class="finding-text">
+          <strong>Sizing &amp; Fit Drive Dissatisfaction</strong><br>
+          Top negative predictors:
+          <em>not flattering, huge, tight, small, returning</em>.
+          Customers who cannot find the right fit do not come back.
+          <span class="pill">Top Driver</span>
+        </div>
+      </div>
+
+      <div class="finding">
+        <div class="finding-num">02</div>
+        <div class="finding-text">
+          <strong>Fabric Quality Is the #2 Complaint</strong><br>
+          Words <em>cheap, poor, material, bad</em> strongly predict
+          dissatisfaction. A perceived price-to-quality mismatch
+          is a key churn trigger.
+          <span class="pill">High Impact</span>
+        </div>
+      </div>
+
+      <div class="finding">
+        <div class="finding-num">03</div>
+        <div class="finding-text">
+          <strong>Trend Dept. Is the Highest-Risk Area</strong>
+          <span class="pill">25.4% Dissatisfied</span><br>
+          Lowest avg rating (3.84 vs 4.18 overall).
+          Confirmed by ANOVA (F=13.49, p&lt;0.001)
+          and Chi-Square (χ²=49.44, p&lt;0.001).
+        </div>
+      </div>
+
+      <!-- Confusion matrix figure -->
+      <div class="fig-wrap" style="margin-top:8px;">
+        <img src="fig5_cm.png" alt="Confusion Matrix — Logistic Regression"/>
+        <div class="fig-caption">
+          Confusion Matrix — Logistic Regression
+          (TN=705 · FP=115 · FN=383 · TP=3,325)
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right: feature importance figure -->
+    <div class="col">
+      <div class="fig-wrap">
+        <img src="fig5_3.png"
+             alt="Feature Importance — Logistic Regression Coefficients"/>
+        <div class="fig-caption">
+          Fig 5.3 — Feature Importance: Logistic Regression Coefficients<br>
+          Top 15 words → Recommended &amp; Not Recommended
+        </div>
+      </div>
+
+      <div style="background:#ebf4ff; border:1px solid var(--accent);
+                  border-radius:8px; padding:9px 12px; margin-top:8px;">
+        <p style="font-size:0.36em; font-weight:700;
+                  color:var(--accent); margin:0 0 3px;">
+          Satisfaction Drivers (Positive)
+        </p>
+        <ul style="margin:0;">
+          <li style="font-size:0.32em;">
+            <strong>love</strong> — highest positive coefficient (≈7.3)</li>
+          <li style="font-size:0.32em;">
+            <strong>perfect</strong> — coefficient ≈6.3</li>
+          <li style="font-size:0.32em;">
+            <strong>comfortable, flattering, gorgeous</strong></li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+  <div class="footer-bar"></div>
+</section>
+
+
+<!-- ════════════════════════════════════════
+     SLIDE 5 — BUSINESS RECOMMENDATIONS
+════════════════════════════════════════ -->
+<section>
+  <h2>Business Recommendations</h2>
+
+  <div class="two-col">
+
+    <!-- Left: four rec cards -->
+    <div class="col">
+
+      <div class="rec-card">
+        <div class="rec-title">📦 Stock Planning</div>
+        <div class="rec-body">
+          Prioritise inventory for <strong>Tops</strong>
+          (44% of all reviews, n=10,048) &amp;
+          <strong>Dresses</strong> (n=6,145).
+          Together they represent <strong>&gt;71%</strong>
+          of all customer engagement.
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <div class="rec-title">💰 Pricing Review</div>
+        <div class="rec-body">
+          <strong>Trend dept.</strong> avg rating 3.84 — the only
+          dept. below 4.0. Suggests a price-value mismatch.
+          Review pricing <em>and</em> fabric sourcing
+          to re-align expectations.
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <div class="rec-title">🗑️ Product Decommissioning</div>
+        <div class="rec-body">
+          Flag products with <strong>&gt;20% Not-Recommended Rate</strong>
+          and ≥100 reviews for review or retirement.
+          <strong>Trend dept.</strong> meets both criteria
+          (25.4%, n=118).
+        </div>
+      </div>
+
+      <div class="rec-card">
+        <div class="rec-title">🎯 Customer Targeting</div>
+        <div class="rec-body">
+          <strong>Age 26–35</strong> has the lowest satisfaction
+          (79.3%, n=5,493 — 2nd largest segment).
+          Improve size guides &amp; deploy personalised promotions
+          for maximum impact.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right: two department figures -->
+    <div class="col">
+
+      <div class="fig-wrap" style="margin-bottom:10px;">
+        <img src="fig6_1.png"
+             alt="Not-Recommended Rate by Department"/>
+        <div class="fig-caption">
+          Fig 6.1 — Not-Recommended Rate by Department
+          (red = above 20% risk threshold)
+        </div>
+      </div>
+
+      <div class="fig-wrap">
+        <img src="fig6_3.png"
+             alt="Average Rating by Department"/>
+        <div class="fig-caption">
+          Fig 6.3 — Average Rating by Department
+          (red bar = Trend dept. below overall mean 4.18)
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+  <div class="footer-bar"></div>
+</section>
+
+
+<!-- ════════════════════════════════════════
+     SLIDE 6 — CONCLUSION & NEXT STEPS
+════════════════════════════════════════ -->
+<section>
+  <h2>Conclusion &amp; Next Steps</h2>
+
+  <div class="two-col">
+
+    <!-- Left: summary -->
+    <div class="col">
+      <p style="font-size:0.44em; font-weight:700;
+                color:var(--accent); margin:0 0 0.35em;">
+        What We Achieved
+      </p>
+      <ul class="tick-list">
+        <li>Built a <strong>Logistic Regression</strong> classifier —
+            Macro F1 = <strong>0.8347</strong>, correctly identifies
+            85.98% of dissatisfied customers</li>
+        <li>Confirmed <strong>Sizing &amp; Fabric Quality</strong>
+            as the two primary drivers of dissatisfaction via
+            NLP feature importance</li>
+        <li>Identified <strong>Trend department</strong> as
+            highest-risk area (25.4% dissatisfaction,
+            avg rating 3.84)</li>
+        <li>Delivered <strong>4 actionable recommendations</strong>
+            — stock, pricing, decommissioning, targeting</li>
+        <li>Proved ML can <strong>automate review analysis</strong>
+            across 22,640+ records at scale</li>
+      </ul>
+
+      <!-- Limitations quick note -->
+      <div style="background:var(--light); border:1px solid #e2e8f0;
+                  border-radius:8px; padding:8px 12px; margin-top:0.5em;">
+        <p style="font-size:0.36em; font-weight:700;
+                  color:var(--muted); margin:0 0 3px;">
+          Limitations
+        </p>
+        <ul style="margin:0;">
+          <li style="font-size:0.32em;">
+            Single retailer — may not generalise broadly</li>
+          <li style="font-size:0.32em;">
+            Bag-of-words cannot detect sarcasm or irony</li>
+          <li style="font-size:0.32em;">
+            Binary target simplifies satisfaction spectrum</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Right: next steps + closing -->
+    <div class="col">
+      <p style="font-size:0.44em; font-weight:700;
+                color:var(--accent); margin:0 0 0.35em;">
+        Next Steps
+      </p>
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-dot">1</div>
+          <span>
+            Deploy model as a <strong>live review classifier</strong> —
+            auto-flag dissatisfied customers for follow-up
+          </span>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot">2</div>
+          <span>
+            Upgrade to <strong>BERT / transformer NLP</strong>
+            for contextual &amp; sarcasm-aware classification
+          </span>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot">3</div>
+          <span>
+            Apply <strong>aspect-based analysis</strong> —
+            separate scores for fit, fabric, price, delivery
+          </span>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot">4</div>
+          <span>
+            Integrate into a <strong>BI dashboard</strong>
+            for real-time department-level monitoring
+          </span>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot">5</div>
+          <span>
+            Apply <strong>lemmatization</strong>
+            to reduce vocabulary &amp; improve generalisation
+          </span>
+        </div>
+      </div>
+
+      <div class="quote-box">
+        <strong>
+          "Every dissatisfied customer review is a data point
+          with a solution."
+        </strong><br>
+        This model makes those solutions findable — at scale,
+        in real time, across every department.
+      </div>
+    </div>
+
+  </div>
+  <div class="footer-bar"></div>
+</section>
+
+
+</div><!-- /slides -->
+</div><!-- /reveal -->
+
+<script src=
+  "https://cdn.jsdelivr.net/npm/reveal.js@4.6.1/dist/reveal.min.js">
+</script>
+<script>
+  Reveal.initialize({
+    hash:            true,
+    slideNumber:     'c/t',
+    transition:      'slide',
+    transitionSpeed: 'default',
+    controls:        true,
+    progress:        true,
+    center:          false,
+    margin:          0.05,
+    width:           1280,
+    height:          720,
+    plugins:         []
+  });
+</script>
+</body>
+</html>
